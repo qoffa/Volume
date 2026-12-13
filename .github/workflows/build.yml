@@ -1,0 +1,36 @@
+name: Build APK
+
+on:
+  workflow_dispatch:
+  push:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Ekstrak proyek
+        run: |
+          for f in *.zip; do unzip -q -o "$f"; done
+          ls VolumeShortcut
+
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Pasang Gradle 8.7
+        run: |
+          curl -fsSL https://services.gradle.org/distributions/gradle-8.7-bin.zip -o gradle.zip
+          unzip -q gradle.zip -d "$HOME"
+          echo "$HOME/gradle-8.7/bin" >> "$GITHUB_PATH"
+
+      - name: Build APK debug
+        working-directory: VolumeShortcut
+        run: gradle assembleDebug --no-daemon
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: VolumeShortcut-APK
+          path: VolumeShortcut/app/build/outputs/apk/debug/app-debug.apk
