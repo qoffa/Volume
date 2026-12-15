@@ -10,11 +10,6 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
-      - name: Ekstrak proyek
-        run: |
-          for f in *.zip; do unzip -q -o "$f"; done
-          ls VolumeShortcut
-
       - uses: actions/setup-java@v5
         with:
           distribution: temurin
@@ -22,15 +17,25 @@ jobs:
 
       - name: Pasang Gradle 8.7
         run: |
-          curl -fsSL https://services.gradle.org/distributions/gradle-8.7-bin.zip -o gradle.zip
-          unzip -q gradle.zip -d "$HOME"
+          curl -fsSL https://services.gradle.org/distributions/gradle-8.7-bin.zip -o "$RUNNER_TEMP/gradle.zip"
+          unzip -q "$RUNNER_TEMP/gradle.zip" -d "$HOME"
           echo "$HOME/gradle-8.7/bin" >> "$GITHUB_PATH"
 
-      - name: Build APK debug
-        working-directory: VolumeShortcut
-        run: gradle assembleDebug --no-daemon
+      - name: Build semua proyek di repo
+        run: |
+          shopt -s nullglob
+          mkdir -p out
+          for f in *.zip; do unzip -q -o "$f"; done
+          for s in $(find . -maxdepth 2 -name settings.gradle.kts); do
+            dir=$(dirname "$s")
+            name=$(basename "$(cd "$dir" && pwd)")
+            echo "=== Build $name ==="
+            (cd "$dir" && gradle assembleDebug --no-daemon)
+            cp "$dir/app/build/outputs/apk/debug/app-debug.apk" "out/$name.apk"
+          done
+          ls -l out
 
       - uses: actions/upload-artifact@v7
         with:
-          name: VolumeShortcut-APK
-          path: VolumeShortcut/app/build/outputs/apk/debug/app-debug.apk
+          name: APK
+          path: out/*.apk
